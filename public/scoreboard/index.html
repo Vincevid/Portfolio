@@ -49,6 +49,18 @@ main{flex:1;min-height:0;padding:1.2vh 1.2vw;display:grid;gap:1.2vh 1vw}
 .foot{padding:0 4cqw 4cqh;font-size:max(11px,8.5cqh);color:var(--mut);display:flex;gap:2cqw;align-items:center;white-space:nowrap;overflow:hidden}
 .foot b{color:var(--fg);font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .tag{background:var(--rz);color:#000;font-weight:800;border-radius:4px;padding:0 1.5cqw;font-size:max(10px,7.5cqh)}
+.card.has-field .foot{padding-bottom:2.5cqh}
+.field{position:relative;height:max(16px,13cqh);margin:0 4cqw 4cqh;border-radius:4px;background:#18261c;overflow:hidden;flex:0 0 auto}
+.ez{position:absolute;top:0;bottom:0;width:8%;display:grid;place-items:center;font:800 max(9px,7cqh)/1 'Barlow Condensed',sans-serif;color:rgba(255,255,255,.85);letter-spacing:.04em}
+.ez.l{left:0}.ez.r{right:0}
+.turf{position:absolute;top:0;bottom:0;left:8%;right:8%;
+  background-image:linear-gradient(90deg,transparent calc(50% - 1px),rgba(255,255,255,.38) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),
+  repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 1px,transparent 1px 10%)}
+.rzone{position:absolute;top:0;bottom:0;background:rgba(255,106,43,.22)}
+.gain{position:absolute;top:0;bottom:0;background:rgba(255,201,64,.22)}
+.ltg{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--gold)}
+.ball{position:absolute;top:50%;width:max(13px,8cqh);height:max(9px,5.5cqh);margin-left:calc(max(13px,8cqh) / -2);transform:translateY(-50%);
+  background:#8a4b22;border:1.5px solid #fff;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
 footer{display:flex;justify-content:center;gap:8px;padding:0 0 1vh;flex:0 0 auto;min-height:14px}
 .pg{width:28px;height:4px;border-radius:2px;background:var(--line)}
 .pg.on{background:var(--fg)}
@@ -94,13 +106,34 @@ function parse(e){
     id:e.id, state:st.state, detail:st.shortDetail||st.detail, start:new Date(e.date),
     net:((c.broadcasts&&c.broadcasts[0]&&c.broadcasts[0].names)||[]).join(' / '),
     teams:t, dd:s.downDistanceText||'', poss:s.possession, rz:!!s.isRedZone,
+    spot:s.possessionText||'', dist:s.distance,
     last:(s.lastPlay&&s.lastPlay.text)||'',
     odds:c.odds&&c.odds[0]?c.odds[0].details:'',
     ranked:t.some(x=>x.rank), fav:t.some(x=>fav.includes(x.abbr))
   };
 }
 
+// ?demo=1 → mock games in ESPN's shape, for previewing layout without live games.
+function demoEvents(){
+  const T=(id,ab,nm,col,sc,rk,rec)=>({id,team:{abbreviation:ab,shortDisplayName:nm,color:col},score:String(sc),curatedRank:{current:rk},records:[{summary:rec}]});
+  const ev=(id,state,detail,a,h,sit,net)=>({id,date:new Date().toISOString(),status:{type:{state,shortDetail:detail}},
+    competitions:[{competitors:[{...a,homeAway:'away'},{...h,homeAway:'home'}],situation:sit,broadcasts:[{names:[net]}]}]});
+  return [
+    ev('1','in','6:52 - 3rd',T('2','AUB','Auburn','03244d',17,99,'6-5'),T('333','ALA','Alabama','9e1b32',24,8,'9-2'),
+      {possession:'2',possessionText:'AUB 28',distance:7,downDistanceText:'3rd & 7 at AUB 28'},'CBS'),
+    ev('2','in','2:14 - 4th',T('194','OSU','Ohio State','ba0c2f',20,2,'11-0'),T('130','MICH','Michigan','00274c',17,14,'8-3'),
+      {possession:'194',possessionText:'MICH 12',distance:4,isRedZone:true,downDistanceText:'2nd & 4 at MICH 12'},'FOX'),
+    ev('3','in','11:03 - 2nd',T('61','UGA','Georgia','ba0c2f',10,5,'10-1'),T('59','GT','Georgia Tech','b3a369',7,99,'7-4'),
+      {possession:'59',possessionText:'50',distance:10,downDistanceText:'1st & 10 at 50'},'ABC'),
+    ev('4','in','0:41 - 2nd',T('57','FLA','Florida','0021a5',14,99,'5-6'),T('52','FSU','Florida State','782f40',13,99,'4-7'),
+      {possession:'52',possessionText:'FLA 3',distance:3,isRedZone:true,downDistanceText:'1st & Goal at FLA 3'},'ESPN'),
+    ev('5','in','Halftime',T('245','TAMU','Texas A&M','500000',21,11,'9-2'),T('251','TEX','Texas','bf5700',14,3,'10-1'),{},'ABC'),
+    ev('6','post','Final',T('26','UCLA','UCLA','2d68c4',20,99,'5-7'),T('30','USC','USC','9d2235',31,19,'8-4'),{},'FOX'),
+  ];
+}
+
 async function poll(){
+  if(qs.get('demo')){games=demoEvents().map(parse);lastOk=Date.now();err=false;render();return}
   try{
     const r=await fetch(`${API}?groups=80&limit=300&dates=${ymd(new Date())}&_=${Date.now()}`,{cache:'no-store'});
     if(!r.ok) throw new Error(r.status);
@@ -148,10 +181,40 @@ function card(g){
   if(live&&g.dd) foot=`<b>${esc(g.dd)}</b>${g.rz?'<span class="tag">RED ZONE</span>':''}`;
   else if(live&&g.last) foot=`<b>${esc(g.last)}</b>`;
   else if(g.state==='pre'&&g.odds) foot=`Line: <b>${esc(g.odds)}</b>`;
-  return `<div class="card ${g.state==='in'?'live':g.state} ${g.fav?'fav':''} ${changed?'flash':''}">
+  const fld=live?field(g):'';
+  return `<div class="card ${g.state==='in'?'live':g.state} ${g.fav?'fav':''} ${changed?'flash':''} ${fld?'has-field':''}">
     <div class="top"><div class="status">${live?'<span class="dot"></span>':''}${status}</div><div class="net">${esc(g.net)}</div></div>
     <div class="teams">${rows}</div>
     <div class="foot">${foot}</div>
+    ${fld}
+  </div>`;
+}
+
+// Field strip: fixed orientation, away endzone left / home endzone right.
+// x = yards from the away goal line (0–100), parsed from possessionText ("AUB 28", "50").
+function field(g){
+  const [away,home]=g.teams, m=/^\s*(?:([A-Z&.\-]+)\s+)?(\d{1,2})\s*$/i.exec(g.spot||'');
+  if(!m||!g.poss) return '';
+  const side=(m[1]||'').toUpperCase(), yd=+m[2];
+  let x;
+  if(yd===50&&!side) x=50;
+  else if(side===away.abbr.toUpperCase()) x=yd;
+  else if(side===home.abbr.toUpperCase()) x=100-yd;
+  else return '';
+  const off=g.poss===away.id?away:g.poss===home.id?home:null;
+  if(!off) return '';
+  const dir=off===away?1:-1;                      // away drives right, home drives left
+  const ltg=typeof g.dist==='number'&&g.dist>0?Math.min(100,Math.max(0,x+dir*g.dist)):null;
+  const px=v=>(8+v*.84).toFixed(2)+'%';           // 8% endzones, 84% playing field
+  const rz=dir>0?`left:${px(80)};right:8%`:`left:8%;width:${(20*.84).toFixed(2)}%`;
+  const gain=ltg==null?'':`left:${px(Math.min(x,ltg))};width:${(Math.abs(ltg-x)*.84).toFixed(2)}%`;
+  return `<div class="field" title="${esc(g.spot)}">
+    <div class="ez l" style="background:${esc(away.color)}">${esc(away.abbr)}</div>
+    <div class="ez r" style="background:${esc(home.color)}">${esc(home.abbr)}</div>
+    <div class="turf"></div>
+    <div class="rzone" style="${rz}"></div>
+    ${gain?`<div class="gain" style="${gain}"></div><div class="ltg" style="left:${px(ltg)}"></div>`:''}
+    <div class="ball" style="left:${px(x)}"></div>
   </div>`;
 }
 
