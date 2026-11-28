@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>CFB Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#090b10;--card:#12161f;--card2:#171c27;--line:#232a37;--fg:#f3f5f9;--mut:#8b95a8;--live:#ff3b3b;--gold:#ffc940;--rz:#ff6a2b}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:1.5vw;padding:1.2vh 1.6vw;border-bottom:1px solid var(--line);flex:0 0 auto}
+h1{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:clamp(18px,3.2vh,40px);letter-spacing:.08em;text-transform:uppercase}
+h1 span{color:var(--live)}
+.chips{display:flex;gap:.5vw}
+.chip{font:600 clamp(11px,1.5vh,16px) Inter,sans-serif;color:var(--mut);background:transparent;border:1px solid var(--line);border-radius:999px;padding:.4vh 1vw;cursor:pointer}
+.chip.on{color:var(--bg);background:var(--fg);border-color:var(--fg)}
+.spacer{flex:1}
+.meta{font-size:clamp(11px,1.5vh,16px);color:var(--mut);text-align:right;line-height:1.3}
+.clock{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(18px,3.2vh,40px)}
+.err{color:var(--live)}
+main{flex:1;min-height:0;padding:1.2vh 1.2vw;display:grid;gap:1.2vh 1vw}
+.card{container-type:size;background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.card.live{border-color:#3a2226}
+.card.fav{box-shadow:0 0 0 2px var(--gold) inset}
+.top{display:flex;align-items:center;justify-content:space-between;padding:4cqh 4cqw 0;font-size:max(11px,8.5cqh);font-weight:600;color:var(--mut);white-space:nowrap}
+.status{display:flex;align-items:center;gap:2cqw;color:var(--fg)}
+.live .status{color:#ff8a8a}
+.dot{width:max(7px,6cqh);height:max(7px,6cqh);border-radius:50%;background:var(--live);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.net{overflow:hidden;text-overflow:ellipsis;margin-left:3cqw}
+.teams{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2cqh;padding:2cqh 4cqw}
+.row{display:flex;align-items:center;gap:3cqw;height:26cqh}
+.bar{width:max(4px,1.4cqw);align-self:stretch;border-radius:3px}
+.logo{height:22cqh;width:22cqh;flex:0 0 auto;background:rgba(255,255,255,.92);border-radius:50%;padding:2.5cqh;display:grid;place-items:center}
+.logo img{max-width:100%;max-height:100%}
+.nm{flex:1;min-width:0;display:flex;align-items:baseline;gap:2cqw}
+.rk{font-family:'Barlow Condensed';font-weight:600;font-size:12cqh;color:var(--mut)}
+.tn{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:17cqh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1}
+.rec{font-size:max(10px,8cqh);color:var(--mut);white-space:nowrap}
+.poss{color:var(--gold);font-size:12cqh;width:4cqw;text-align:center}
+.sc{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:24cqh;min-width:14cqw;text-align:right;line-height:1;font-variant-numeric:tabular-nums;border-radius:6px;padding:0 1cqw}
+.post .row.lose{opacity:.42}
+.flash .sc.chg{animation:flash 2.4s ease-out 3}
+@keyframes flash{0%{background:var(--gold);color:#000}100%{background:transparent}}
+.foot{padding:0 4cqw 4cqh;font-size:max(11px,8.5cqh);color:var(--mut);display:flex;gap:2cqw;align-items:center;white-space:nowrap;overflow:hidden}
+.foot b{color:var(--fg);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.tag{background:var(--rz);color:#000;font-weight:800;border-radius:4px;padding:0 1.5cqw;font-size:max(10px,7.5cqh)}
+footer{display:flex;justify-content:center;gap:8px;padding:0 0 1vh;flex:0 0 auto;min-height:14px}
+.pg{width:28px;height:4px;border-radius:2px;background:var(--line)}
+.pg.on{background:var(--fg)}
+.empty{grid-column:1/-1;display:grid;place-items:center;color:var(--mut);font-size:3vh}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>●</span> CFB Live</h1>
+  <div class="chips">
+    <button class="chip" data-m="all">All FBS</button>
+    <button class="chip" data-m="top25">Top 25</button>
+    <button class="chip" data-m="live">Live only</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="meta"><div class="clock" id="clock"></div><div id="upd">Loading…</div></div>
+</header>
+<main id="grid"></main>
+<footer id="pages"></footer>
+<script>
+const API='https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard';
+const POLL_MS=20000, ROTATE_MS=15000;
+const qs=new URLSearchParams(location.search);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let mode=qs.get('mode')||store.get('cfb_mode')||'all';
+const fav=(qs.get('teams')||'').toUpperCase().split(',').map(s=>s.trim()).filter(Boolean);
+let games=[],page=0,prev={},lastOk=0,err=false;
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+
+function parse(e){
+  const c=e.competitions[0], st=e.status.type, s=c.situation||{};
+  const t=c.competitors.map(x=>({
+    id:x.id, home:x.homeAway==='home', abbr:x.team.abbreviation||'',
+    name:x.team.shortDisplayName||x.team.location||x.team.displayName,
+    logo:x.team.logo, color:'#'+(x.team.color||'555555'),
+    rank:x.curatedRank&&x.curatedRank.current<=25?x.curatedRank.current:null,
+    rec:(x.records&&x.records[0]&&x.records[0].summary)||'',
+    score:x.score??'', win:!!x.winner
+  })).sort((a,b)=>a.home-b.home);
+  return {
+    id:e.id, state:st.state, detail:st.shortDetail||st.detail, start:new Date(e.date),
+    net:((c.broadcasts&&c.broadcasts[0]&&c.broadcasts[0].names)||[]).join(' / '),
+    teams:t, dd:s.downDistanceText||'', poss:s.possession, rz:!!s.isRedZone,
+    last:(s.lastPlay&&s.lastPlay.text)||'',
+    odds:c.odds&&c.odds[0]?c.odds[0].details:'',
+    ranked:t.some(x=>x.rank), fav:t.some(x=>fav.includes(x.abbr))
+  };
+}
+
+async function poll(){
+  try{
+    const r=await fetch(`${API}?groups=80&limit=300&dates=${ymd(new Date())}&_=${Date.now()}`,{cache:'no-store'});
+    if(!r.ok) throw new Error(r.status);
+    const j=await r.json();
+    games=(j.events||[]).map(parse);
+    lastOk=Date.now(); err=false;
+  }catch(e){err=true}
+  render();
+}
+
+const order={in:0,pre:1,post:2};
+function visible(){
+  let g=games.filter(x=>mode==='all'||x.fav||(mode==='top25'?x.ranked:x.state==='in'));
+  return g.sort((a,b)=>(b.fav-a.fav)||(order[a.state]-order[b.state])||
+    (a.state==='pre'?a.start-b.start:0)||(b.ranked-a.ranked)||(a.start-b.start));
+}
+
+function layout(){
+  const w=innerWidth, main=document.getElementById('grid'), h=main.clientHeight;
+  const cols=w>=1800?4:w>=1100?3:w>=700?2:1;
+  const rows=Math.max(1,Math.floor(h/190));
+  main.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+  main.style.gridTemplateRows=`repeat(${rows},1fr)`;
+  return cols*rows;
+}
+
+function card(g){
+  const live=g.state==='in';
+  let status=esc(g.detail);
+  if(g.state==='pre') status=g.start.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  let changed=false;
+  const rows=g.teams.map(t=>{
+    const k=g.id+':'+t.id, chg=live&&prev[k]!==undefined&&prev[k]!==t.score;
+    if(chg) changed=true; prev[k]=t.score;
+    const lose=g.state==='post'&&!t.win;
+    return `<div class="row ${lose?'lose':''}">
+      <div class="bar" style="background:${esc(t.color)}"></div>
+      <div class="logo">${t.logo?`<img src="${esc(t.logo)}" alt="" onerror="this.remove()">`:''}</div>
+      <div class="nm">${t.rank?`<span class="rk">${t.rank}</span>`:''}<span class="tn">${esc(t.name)}</span><span class="rec">${esc(t.rec)}</span></div>
+      <div class="poss">${live&&g.poss===t.id?'◀':''}</div>
+      <div class="sc ${chg?'chg':''}">${g.state==='pre'?'':esc(t.score)}</div>
+    </div>`;
+  }).join('');
+  let foot='';
+  if(live&&g.dd) foot=`<b>${esc(g.dd)}</b>${g.rz?'<span class="tag">RED ZONE</span>':''}`;
+  else if(live&&g.last) foot=`<b>${esc(g.last)}</b>`;
+  else if(g.state==='pre'&&g.odds) foot=`Line: <b>${esc(g.odds)}</b>`;
+  return `<div class="card ${g.state==='in'?'live':g.state} ${g.fav?'fav':''} ${changed?'flash':''}">
+    <div class="top"><div class="status">${live?'<span class="dot"></span>':''}${status}</div><div class="net">${esc(g.net)}</div></div>
+    <div class="teams">${rows}</div>
+    <div class="foot">${foot}</div>
+  </div>`;
+}
+
+function render(){
+  document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+  const per=layout(), list=visible(), pages=Math.max(1,Math.ceil(list.length/per));
+  if(page>=pages) page=0;
+  const slice=list.slice(page*per,page*per+per);
+  document.getElementById('grid').innerHTML=slice.length?slice.map(card).join(''):
+    `<div class="empty">${games.length?'No games match this filter':'No FBS games found today'}</div>`;
+  document.getElementById('pages').innerHTML=pages>1?Array.from({length:pages},(_,i)=>`<div class="pg ${i===page?'on':''}"></div>`).join(''):'';
+  tick();
+}
+
+function tick(){
+  document.getElementById('clock').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  const u=document.getElementById('upd');
+  const live=games.filter(g=>g.state==='in').length;
+  if(err&&!lastOk){u.innerHTML='<span class="err">Can’t reach ESPN — retrying</span>';return}
+  const ago=Math.round((Date.now()-lastOk)/1000);
+  u.innerHTML=(err?'<span class="err">Connection lost · </span>':'')+`${live} live · updated ${ago}s ago`;
+}
+
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{mode=b.dataset.m;store.set('cfb_mode',mode);page=0;render()});
+addEventListener('keydown',e=>{const m={a:'all',t:'top25',l:'live'}[e.key];if(m){mode=m;store.set('cfb_mode',m);page=0;render()}
+  if(e.key==='ArrowRight'){page++;render()} if(e.key==='ArrowLeft'){page=Math.max(0,page-1);render()}});
+addEventListener('resize',()=>render());
+setInterval(poll,POLL_MS);
+setInterval(()=>{page++;render()},ROTATE_MS);
+setInterval(tick,1000);
+poll();
+</script>
+</body>
+</html>
